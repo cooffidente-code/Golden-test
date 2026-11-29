@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Califica tu experiencia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #fbbc04;
+      --bg: #fff;
+      --text: #222;
+      --muted: #888;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+    p {
+      font-size: 1rem;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      font-size: 2.5rem;
+    }
+    .star {
+      cursor: pointer;
+      transition: transform 0.2s ease, color 0.2s ease;
+      color: #ccc;
+    }
+    .star.selected {
+      color: var(--primary);
+    }
+    .star:hover,
+    .star:focus {
+      transform: scale(1.2);
+    }
+    footer {
+      margin-top: 3rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    @media (max-width: 400px) {
+      .stars {
+        font-size: 2rem;
+        gap: 0.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>¿Cómo fue tu experiencia?</h1>
+  <p>Califícanos tocando las estrellas</p>
+  <div class="stars">
+    <span class="star" onclick="rate(1)">★</span>
+    <span class="star" onclick="rate(2)">★</span>
+    <span class="star" onclick="rate(3)">★</span>
+    <span class="star" onclick="rate(4)">★</span>
+    <span class="star" onclick="rate(5)">★</span>
+  </div>
+  <footer>
+    Tu opinión nos ayuda a mejorar 💛
+  </footer>
+  <script>
+    // URL de la app web de Google Apps Script (hoja "Golden Cham - Toques tarjeta").
+    // Pega aquí la URL que te da Apps Script al desplegar como app web.
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyiay9c0McOF7fczCkTnj9imnrKkHukW90iyZ9-5wRDguZZclrhAXs8ToqkwzJTLjM3/exec";
+
+    const stars = document.querySelectorAll('.star');
+    function getDeviceName() {
+      const ua = navigator.userAgent;
+      if (/iPhone/i.test(ua)) return "iPhone";
+      if (/iPad/i.test(ua)) return "iPad";
+      if (/Android/i.test(ua)) return "Android";
+      if (/Windows/i.test(ua)) return "Windows PC";
+      if (/Macintosh/i.test(ua)) return "Mac";
+      return "Otro dispositivo";
+    }
+    function rate(starIndex) {
+      stars.forEach((star, index) => {
+        if (index < starIndex) {
+          star.classList.add('selected');
+        } else {
+          star.classList.remove('selected');
+        }
+      });
+      const device = getDeviceName();
+      // Guarda el toque en la hoja de Google. Se usa sendBeacon para que el
+      // envío sobreviva aunque la página cambie de inmediato (500 ms después
+      // redirige al formulario o a Google Maps); si no está disponible, usa
+      // fetch con keepalive. No necesitamos leer la respuesta.
+      var payload = JSON.stringify({
+        stars: starIndex,
+        device: device,
+        at: new Date().toISOString()
+      });
+      var sent = false;
+      try {
+        if (navigator.sendBeacon) {
+          sent = navigator.sendBeacon(SCRIPT_URL, new Blob([payload], { type: 'text/plain' }));
+        }
+      } catch (error) {
+        sent = false;
+      }
+      if (!sent) {
+        try {
+          fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            keepalive: true,
+            headers: { 'Content-Type': 'text/plain' },
+            body: payload
+          }).catch(function (error) {
+            console.error('Error guardando en la hoja', error);
+          });
+        } catch (error) {
+          console.error('Error guardando en la hoja', error);
+        }
+      }
+      setTimeout(() => {
+        if (starIndex <= 3) {
+          window.location.href = "https://docs.google.com/forms/d/e/1FAIpQLSexcPurMhVaBv3y7-_bMXqIh8n58bjaLoae08b-rdSFArNgjw/viewform?usp=publish-editor";
+        } else {
+          window.location.href = "https://g.page/r/CQGoe06MHJH0EBM/review";
+        }
+      }, 500);
+    }
+  </script>
+</body>
+</html>
